@@ -1,0 +1,561 @@
+/* ============================================================================
+   PPD Web UX - shared foundation. Copy this file verbatim into every PPD tool
+   UI as static/ppd-ux.css and link it BEFORE the app's own stylesheet.
+
+   Do not edit per app. App-specific rules belong in app.css, which may use
+   these tokens but must not redefine them. Divergence here is how the family
+   stops looking like a family.
+
+   Reference implementation: print-lab-ui.
+   ========================================================================= */
+
+:root {
+  /* Surfaces: each step is one level further "up" toward the viewer.
+     Pick by elevation, never by "which grey looks nice here". */
+  --bg: #0b0f14;
+  --surface-sunken: #0d1219;   /* wells: inputs, table bodies, segmented tracks */
+  --panel: #161f2b;            /* default card/panel face */
+  --surface-raised: #1d2837;   /* headers, thead, secondary buttons */
+  --surface-hover: #24303f;    /* hover face for raised things */
+
+  --border: #2d3a4d;
+  --border-strong: #3d4c62;
+
+  --text: #e6edf3;
+  --muted: #9fb0c6;
+
+  --ok: #3fb950;
+  --bad: #f85149;
+  --accent: #58a6ff;
+  --warn: #d29922;
+
+  --accent-ink: #05121f;
+  --accent-hi: #79b8ff;
+  --accent-lo: #2f81f7;
+
+  /* Elevation: ambient + directional so panels read as physical layers. */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.32);
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.4);
+
+  /* Top highlight - the single most important cue that a surface has volume. */
+  --edge-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --edge-hi-strong: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --edge-inset: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --ring: 0 0 0 3px rgba(88, 166, 255, 0.4);
+  --ring-bad: 0 0 0 3px rgba(248, 81, 73, 0.4);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Depth field: two soft light sources + a fine grain so large empty areas are
+   never a single dead RGB value. Fixed so it does not scroll. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(88, 166, 255, 0.09), transparent 60%),
+    radial-gradient(50rem 36rem at 105% 0%, rgba(63, 185, 80, 0.055), transparent 55%),
+    linear-gradient(180deg, #10171f 0%, var(--bg) 45%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------- shell -- */
+
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+.app-header {
+  position: relative;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-raised), var(--panel));
+  box-shadow: var(--edge-hi), var(--shadow-2);
+}
+
+/* Accent rail across the top of the app - the family signature. */
+.app-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), rgba(63, 185, 80, 0.65), transparent 70%);
+  opacity: 0.75;
+}
+
+.app-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.app-title { margin: 0; font-size: 1.05rem; letter-spacing: 0.01em; }
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Cross-app nav: a recessed track of pills, so sibling tools read as one set
+   rather than as stray links next to the title. */
+.app-switcher {
+  display: flex;
+  gap: 0.2rem;
+  margin-left: 1rem;
+  padding: 0.2rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--edge-inset);
+}
+
+.app-switcher-link {
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.app-switcher-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+/* The tool you are in is a raised key in the track. */
+.app-switcher-link.app-switcher-active {
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface-raised));
+  color: #fff;
+  box-shadow: var(--edge-hi), var(--shadow-1);
+}
+
+.app-switcher-link:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* KeePass lock: red when locked so a failed credential lookup has an obvious cause. */
+.vault-lock {
+  margin-left: 0.5rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--bad);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vault-lock.is-unlocked { color: var(--ok); }
+.vault-lock:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.vault-dialog { min-width: 22rem; color: var(--text); }
+.vault-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.vault-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.vault-form label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; }
+.vault-error { color: var(--bad); margin: 0; }
+.vault-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+
+.app-main { flex: 1; width: 100%; padding: 0 1rem 1.5rem; min-height: 0; }
+
+/* ---------------------------------------------------------------- panel -- */
+
+.panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 120px),
+    var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  box-shadow: var(--edge-hi), var(--shadow-2);
+}
+
+.panel-primary {
+  border-color: rgba(88, 166, 255, 0.45);
+  box-shadow: var(--edge-hi), var(--shadow-3), 0 0 0 1px rgba(88, 166, 255, 0.12);
+}
+
+/* Accent spine marks the panel you are meant to act in. */
+.panel-primary::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--accent), rgba(88, 166, 255, 0.15));
+}
+
+.panel h2 { margin: 0; font-size: 1rem; color: var(--accent); letter-spacing: 0.01em; }
+.panel h3 { margin: 1rem 0 0.5rem; font-size: 0.95rem; color: var(--accent); }
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Toolbar sits ABOVE the data it acts on - never below the table. */
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.panel-actions h2 { margin-right: auto; }
+
+/* --------------------------------------------------------------- button -- */
+
+/* Buttons are raised objects: gradient face, darker rim, top highlight, and a
+   drop shadow that collapses on press. Never a flat rectangle. */
+button {
+  position: relative;
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+  color: var(--accent-ink);
+  border: 1px solid var(--accent-lo);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.95rem;
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: var(--edge-hi-strong), var(--shadow-1);
+  transition:
+    background 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    transform 0.08s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+
+button:not(:disabled):hover {
+  background: linear-gradient(180deg, #8cc4ff, #3d8ef8);
+  box-shadow: var(--edge-hi-strong), var(--shadow-2);
+  transform: translateY(-1px);
+}
+
+button:focus-visible {
+  outline: none;
+  box-shadow: var(--edge-hi-strong), var(--shadow-1), var(--ring);
+}
+
+/* Secondary reads as a real key on the panel, not a ghost. */
+button.secondary {
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface-raised));
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--edge-hi), var(--shadow-1);
+}
+
+button.secondary:not(:disabled):hover {
+  background: linear-gradient(180deg, #2c3a4c, #222e3d);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: var(--edge-hi), var(--shadow-2);
+}
+
+button.danger {
+  background: linear-gradient(180deg, #2a1b1e, #221518);
+  color: #ff8078;
+  border-color: rgba(248, 81, 73, 0.55);
+}
+
+button.danger:not(:disabled):hover {
+  background: linear-gradient(180deg, #4a2226, #341a1d);
+  border-color: var(--bad);
+  color: #ffb3ad;
+}
+
+button.danger:focus-visible { box-shadow: var(--edge-hi), var(--shadow-1), var(--ring-bad); }
+
+/* Disabled must look inert - flat, no highlight, no shadow. */
+button:disabled {
+  background: var(--surface-sunken);
+  color: #63748a;
+  border-color: #26313f;
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Press: sink into the surface. */
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--edge-inset);
+  filter: brightness(0.95);
+}
+
+/* Every async action gets this while in flight. */
+button.is-busy {
+  opacity: 0.85;
+  pointer-events: none;
+  padding-left: 2rem;
+}
+
+button.is-busy::before {
+  content: "";
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: -0.425rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin 0.65s linear infinite;
+  opacity: 0.9;
+}
+
+/* ----------------------------------------------------------- form field -- */
+
+input, select, textarea {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  box-shadow: var(--edge-inset);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) { border-color: var(--border-strong); }
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--edge-inset), var(--ring);
+}
+
+input:disabled, select:disabled, textarea:disabled { color: #63748a; box-shadow: none; }
+select { cursor: pointer; }
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--accent);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+
+/* ---------------------------------------------------------------- badge -- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-raised), var(--panel));
+  box-shadow: var(--edge-hi), var(--shadow-1);
+}
+
+.badge.ok {
+  border-color: rgba(63, 185, 80, 0.5);
+  color: #7ee787;
+  background: linear-gradient(180deg, rgba(63, 185, 80, 0.2), rgba(63, 185, 80, 0.08));
+}
+
+.badge.bad {
+  border-color: rgba(248, 81, 73, 0.5);
+  color: #ff9c94;
+  background: linear-gradient(180deg, rgba(248, 81, 73, 0.2), rgba(248, 81, 73, 0.08));
+}
+
+.badge.warn {
+  border-color: rgba(210, 153, 34, 0.5);
+  color: #e3b341;
+  background: linear-gradient(180deg, rgba(210, 153, 34, 0.2), rgba(210, 153, 34, 0.08));
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Failing services pulse so a red badge is not just another static chip. */
+.badge.bad .dot { animation: ui-pulse 2s var(--ease) infinite; }
+
+.health-strip { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+
+/* --------------------------------------------------------------- tabbar -- */
+
+.tab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  background: rgba(13, 18, 25, 0.86);
+  backdrop-filter: blur(10px);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
+}
+
+.tab-bar button {
+  padding: 0.75rem 1.1rem;
+  font-size: 0.92rem;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.tab-bar button:hover:not(.active) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  transform: none;
+  box-shadow: none;
+}
+
+/* Active tab lifts out of the bar and connects to the panel below. */
+.tab-bar button.active {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(88, 166, 255, 0.22), rgba(88, 166, 255, 0.06));
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+  box-shadow: var(--edge-hi), 0 -1px 8px rgba(88, 166, 255, 0.25);
+  transform: none;
+}
+
+.tab-bar button:active:not(:disabled) { transform: none; box-shadow: none; }
+.tab-panel.hidden { display: none; }
+
+/* ---------------------------------------------------------------- table -- */
+
+/* Data grids sit in a recessed well so the panel around them reads as a frame. */
+.table-scroll-panel {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  box-shadow: var(--edge-inset);
+  scrollbar-color: var(--border-strong) var(--surface-sunken);
+  scrollbar-width: thin;
+}
+
+.table-scroll-panel::-webkit-scrollbar { width: 10px; height: 10px; }
+.table-scroll-panel::-webkit-scrollbar-track { background: var(--surface-sunken); }
+.table-scroll-panel::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 2px solid var(--surface-sunken);
+  border-radius: 999px;
+}
+.table-scroll-panel::-webkit-scrollbar-thumb:hover { background: #4d5f78; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+
+.data-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.data-table th, .data-table td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); }
+.data-table td { vertical-align: top; }
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(180deg, var(--surface-raised), var(--panel));
+  z-index: 2;
+  box-shadow: var(--edge-hi), 0 1px 0 var(--border-strong), 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Zebra + hover give the grid a readable rhythm across wide rows. */
+.data-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.022); }
+.data-table tbody tr:hover { background: rgba(88, 166, 255, 0.09); }
+
+.data-table tbody tr.is-selected,
+.data-table tbody tr[aria-selected="true"] {
+  background: rgba(88, 166, 255, 0.16);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.data-table tbody td { border-top: 1px solid rgba(255, 255, 255, 0.04); }
+
+.empty-row { color: var(--muted); text-align: center; font-style: italic; }
+
+/* -------------------------------------------------------------- utility -- */
+
+.muted { color: #a8b8cc; }
+.hidden { display: none; }
+
+.action-feedback {
+  border-left: 4px solid var(--accent);
+  box-shadow: var(--edge-hi), var(--shadow-3);
+  animation: ui-rise 0.18s var(--ease);
+}
+
+.action-feedback.is-bad { border-left-color: var(--bad); }
+.action-feedback.is-ok { border-left-color: var(--ok); }
+
+@keyframes ui-rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes ui-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="A simple, phone-friendly household directory.">
+  <title>Household Dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./static/ppd-ux.css">
+  <link rel="stylesheet" href="./static/app.css">
+  <script type="module" src="./static/app.mjs"></script>
+</head>
+<body class="app-shell">
+  <header class="app-header">
+    <div class="app-header-row site-header-row">
+      <h1 class="app-title">Home Dashboard</h1>
+      <span class="header-caption">Everyday household essentials</span>
+    </div>
+  </header>
+  <main class="app-main dashboard-main" id="main-content" aria-busy="true">
+    <section class="dashboard-intro" aria-labelledby="welcome-title">
+      <div>
+        <h2 id="welcome-title">Find what you need</h2>
+        <p class="muted">Your household links and contacts, all in one place.</p>
+      </div>
+    </section>
+
+    <section class="data-panel" aria-labelledby="snapshot-status-title">
+      <h2 class="visually-hidden" id="snapshot-status-title">Snapshot status</h2>
+      <p id="load-status" class="visually-hidden" role="status" aria-live="polite">Loading directory…</p>
+      <p id="load-error" class="load-error hidden" role="alert"></p>
+      <button id="retry-load" class="secondary hidden" type="button">Retry loading</button>
+    </section>
+
+    <nav id="categories" class="category-tabs" aria-label="Directory sections"></nav>
+
+    <section class="panel directory-panel" aria-labelledby="directory-title">
+      <div class="panel-head directory-heading">
+        <div>
+          <h2 id="directory-title">Everything</h2>
+        </div>
+      </div>
+      <div class="panel-actions filters">
+        <label class="filter-label" for="search">Search the directory
+          <input id="search" type="search" placeholder="Try a provider or service" autocomplete="off" enterkeyhint="search">
+        </label>
+        <label class="filter-label category-filter" for="category-filter">Category
+          <select id="category-filter"><option value="">All categories</option></select>
+        </label>
+        <label class="filter-label category-filter" for="location-filter">Location
+          <select id="location-filter"><option value="">All locations</option></select>
+        </label>
+      </div>
+      <p id="results-count" class="results-count muted" role="status" aria-live="polite">Waiting for snapshot…</p>
+      <div id="cards" class="card-grid" aria-label="Household directory"></div>
+      <p id="empty-state" class="empty-message muted hidden" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
