@@ -16,7 +16,7 @@ export const TABS = Object.freeze([
   { id: "health", label: "Health" },
 ]);
 
-const SNAPSHOT_KEYS = ["format", "version", "entries"];
+const SNAPSHOT_KEYS = ["format", "version", "tabs", "entries"];
 const ENTRY_KEYS = ["kind", "category", "title", "description", "url", "phone"];
 const TAG_KEYS = ["type", "name"];
 const KINDS = new Set(CATEGORIES.slice(1).map(({ id }) => id));
@@ -56,22 +56,34 @@ function validateUrl(value, index) {
 
 export function validateSnapshot(value) {
   if (!isRecord(value)) throw new TypeError("Snapshot must be a JSON object.");
-  exactKeys(value, SNAPSHOT_KEYS, "Snapshot");
   if (value.format !== "household-public") throw new TypeError('Snapshot format must be "household-public".');
-  if (value.version !== 1 && value.version !== 2) throw new TypeError("Snapshot version must be 1 or 2.");
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3) throw new TypeError("Snapshot version must be 1, 2, or 3.");
+  exactKeys(value, value.version === 3 ? SNAPSHOT_KEYS : ["format", "version", "entries"], "Snapshot");
+  if (value.version === 3) {
+    if (!Array.isArray(value.tabs)) throw new TypeError("Snapshot tabs must be an array.");
+    const names = new Set();
+    value.tabs.forEach((tab, index) => {
+      if (typeof tab !== "string" || !tab.trim() || tab !== tab.trim() || tab.length > 100 || tab.toLowerCase() === "all") {
+        throw new TypeError(`tabs[${index}] must be a non-empty tab name other than All.`);
+      }
+      const key = tab.toLocaleLowerCase();
+      if (names.has(key)) throw new TypeError(`tabs[${index}] duplicates another tab name.`);
+      names.add(key);
+    });
+  }
   if (!Array.isArray(value.entries)) throw new TypeError("Snapshot entries must be an array.");
 
   value.entries.forEach((entry, index) => {
     const name = `entries[${index}]`;
     if (!isRecord(entry)) throw new TypeError(`${name} must be a JSON object.`);
-    exactKeys(entry, value.version === 2 ? [...ENTRY_KEYS, "tags"] : ENTRY_KEYS, name);
+    exactKeys(entry, value.version >= 2 ? [...ENTRY_KEYS, "tags"] : ENTRY_KEYS, name);
     for (const key of ENTRY_KEYS) {
       if (typeof entry[key] !== "string") throw new TypeError(`${name}.${key} must be a string.`);
     }
     if (!KINDS.has(entry.kind)) throw new TypeError(`${name}.kind is not supported.`);
     if (!entry.title.trim()) throw new TypeError(`${name}.title must not be empty.`);
     validateUrl(entry.url, index);
-    if (value.version === 2) {
+    if (value.version >= 2) {
       if (!Array.isArray(entry.tags)) throw new TypeError(`${name}.tags must be an array.`);
       entry.tags.forEach((tag, tagIndex) => {
         const tagName = `${name}.tags[${tagIndex}]`;
@@ -81,8 +93,12 @@ export function validateSnapshot(value) {
         if (typeof tag.name !== "string" || !tag.name.trim() || tag.name !== tag.name.trim()) {
           throw new TypeError(`${tagName}.name must be a non-empty trimmed string.`);
         }
-        if (tag.type === "section" && !KINDS.has(tag.name) && !TABS.some((tab) => tab.id !== "all" && tab.id === tag.name)) {
+        if (tag.type === "section" && value.version < 3 &&
+            !KINDS.has(tag.name) && !TABS.some((tab) => tab.id !== "all" && tab.id === tag.name)) {
           throw new TypeError(`${tagName}.name is not a supported section.`);
+        }
+        if (tag.type === "section" && value.version === 3 && !value.tabs.includes(tag.name)) {
+          throw new TypeError(`${tagName}.name is not listed in snapshot tabs.`);
         }
       });
     }

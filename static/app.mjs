@@ -10,12 +10,12 @@ const title = document.getElementById("directory-title");
 const search = document.getElementById("search");
 const categoryFilter = document.getElementById("category-filter");
 const locationFilter = document.getElementById("location-filter");
+const clearFilters = document.getElementById("clear-filters");
 const count = document.getElementById("results-count");
 const cards = document.getElementById("cards");
 const empty = document.getElementById("empty-state");
 
-const state = { phase: "loading", entries: [], kind: "favorites", query: "", category: "", location: "" };
-const tabById = new Map(TABS.map((tab) => [tab.id, tab]));
+const state = { phase: "loading", entries: [], tabs: TABS.filter((tab) => tab.id !== "all"), kind: "favorites", query: "", category: "", location: "" };
 
 function makeElement(tag, className = "", text = "") {
   const node = document.createElement(tag);
@@ -26,7 +26,8 @@ function makeElement(tag, className = "", text = "") {
 
 function renderCategories() {
   const focusedKind = categoryNav.contains(document.activeElement) ? document.activeElement.dataset.kind : null;
-  const buttons = TABS.map((category) => {
+  const categories = [{ id: "all", label: "All" }, ...state.tabs];
+  const buttons = categories.map((category) => {
     const button = makeElement("button", "category-tab");
     button.type = "button";
     button.dataset.kind = category.id;
@@ -102,8 +103,11 @@ function render() {
   renderCategoryFilter();
   renderLocationFilter();
   renderCategories();
-  const activeCategory = tabById.get(state.kind);
-  title.textContent = activeCategory.label;
+  clearFilters.disabled = state.phase !== "ready" || !(state.query || state.category || state.location);
+  const activeCategory = state.kind === "all"
+    ? "All"
+    : state.tabs.find((tab) => tab.id === state.kind)?.label || state.kind;
+  title.textContent = activeCategory;
   const matches = state.phase === "ready"
     ? filterEntries(state.entries, state.kind, state.query, state.category, state.location)
     : [];
@@ -138,7 +142,11 @@ async function loadSnapshot() {
     if (!response.ok) throw new Error(`Snapshot request failed with HTTP ${response.status}.`);
     const snapshot = validateSnapshot(await response.json());
     state.entries = snapshot.entries;
-    if (!filterEntries(state.entries, "favorites").length) state.kind = "all";
+    state.tabs = snapshot.version === 3
+      ? snapshot.tabs.map((name) => ({ id: `tab:${name}`, label: name }))
+      : TABS.filter((tab) => tab.id !== "all");
+    const favoritesTab = state.tabs.find((tab) => tab.label.toLowerCase() === "favorites");
+    state.kind = favoritesTab && filterEntries(state.entries, favoritesTab.id).length ? favoritesTab.id : "all";
     state.phase = "ready";
     status.textContent = `Directory loaded. ${state.entries.length} ${state.entries.length === 1 ? "entry" : "entries"}.`;
   } catch (cause) {
@@ -176,9 +184,17 @@ locationFilter.addEventListener("change", () => {
   render();
 });
 retry.addEventListener("click", loadSnapshot);
+clearFilters.addEventListener("click", () => {
+  state.query = "";
+  state.category = "";
+  state.location = "";
+  search.value = "";
+  categoryFilter.value = "";
+  locationFilter.value = "";
+  render();
+});
 
 render();
 void loadSnapshot();
-
 
 
